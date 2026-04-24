@@ -13,15 +13,30 @@ import app.serialization.bson.BsonArray;
 import app.serialization.bson.BsonBinary;
 import app.serialization.bson.BsonDocument;
 
+/**
+ * Serializes the media-library collection to and from BSON files.
+ */
 public final class LibraryBsonSerializer {
     private static final String SCHEMA_NAME = "media-library-bson-v1";
 
     private final MediaCatalog catalog;
 
+    /**
+     * Creates the serializer that uses the provided catalog descriptors.
+     *
+     * @param catalog descriptor registry
+     */
     public LibraryBsonSerializer(MediaCatalog catalog) {
         this.catalog = Objects.requireNonNull(catalog);
     }
 
+    /**
+     * Saves the provided items into a BSON file.
+     *
+     * @param path target file path
+     * @param items items to serialize
+     * @throws IOException when file I/O fails
+     */
     public void save(Path path, List<MediaItem> items) throws IOException {
         BsonArray array = new BsonArray();
         for (MediaItem item : items) {
@@ -34,6 +49,13 @@ public final class LibraryBsonSerializer {
         BsonBinary.write(path, root);
     }
 
+    /**
+     * Loads media items from a BSON file.
+     *
+     * @param path source file path
+     * @return immutable list of loaded items
+     * @throws IOException when file I/O fails
+     */
     public List<MediaItem> load(Path path) throws IOException {
         BsonDocument root = BsonBinary.read(path);
         validateSchema(root.getString("schema"));
@@ -47,6 +69,11 @@ public final class LibraryBsonSerializer {
         return List.copyOf(result);
     }
 
+    /**
+     * Verifies that the file uses the supported BSON schema.
+     *
+     * @param schemaName schema identifier read from the file
+     */
     private void validateSchema(String schemaName) {
         if (!SCHEMA_NAME.equals(schemaName)) {
             throw new IllegalStateException("Unsupported BSON schema: " + schemaName);

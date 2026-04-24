@@ -33,3 +33,6 @@ bin/
 
 ### Runtime data ###
 *.bson
+
+### Plugin build output ###
+plugins/*/build/

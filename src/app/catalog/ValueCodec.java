@@ -7,7 +7,7 @@ import app.serialization.bson.BsonDocument;
  *
  * @param <T> property value type
  */
-interface ValueCodec<T> {
+public interface ValueCodec<T> {
 
     /**
      * Writes one property value into a BSON document.

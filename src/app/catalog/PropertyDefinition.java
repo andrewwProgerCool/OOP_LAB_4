@@ -61,7 +61,7 @@ public final class PropertyDefinition {
      * @param <V> property value type
      */
     @SuppressWarnings("unchecked")
-    static <T extends MediaItem, V> PropertyDefinition of(
+    public static <T extends MediaItem, V> PropertyDefinition of(
             String fieldName,
             String label,
             ValueCodec<V> codec,
@@ -80,6 +80,15 @@ public final class PropertyDefinition {
                 (document, item) -> setter.accept((T) item, codec.read(document, fieldName)),
                 (item, rawText) -> setter.accept((T) item, codec.parse(rawText))
         );
+    }
+
+    /**
+     * Returns the serialized BSON field name.
+     *
+     * @return field name
+     */
+    public String fieldName() {
+        return fieldName;
     }
 
     /**

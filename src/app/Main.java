@@ -1,17 +1,23 @@
 package app;
 
+import java.nio.file.Path;
+
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import app.catalog.MediaCatalog;
+import app.plugin.PluginLoadResult;
+import app.plugin.PluginLoader;
 import app.serialization.LibraryBsonSerializer;
 import app.storage.MediaLibrary;
 import app.ui.swing.MediaLibraryFrame;
 
 /**
- * Starts the Swing application.
+ * Starts the Swing application and loads dynamic plugins.
  */
 public final class Main {
+    private static final Path PLUGINS_DIRECTORY = Path.of("plugins");
 
     /**
      * Launches the media library program.
@@ -35,13 +41,39 @@ public final class Main {
     }
 
     /**
-     * Creates dependencies and opens the main frame.
+     * Creates dependencies, loads plugins, and opens the main frame.
      */
     private static void showMainWindow() {
-        MediaCatalog catalog = MediaCatalog.createDefault();
+        MediaCatalog.Builder catalogBuilder = MediaCatalog.builder();
+        MediaCatalog.registerDefaultDescriptors(catalogBuilder);
+
+        PluginLoader pluginLoader = new PluginLoader();
+        PluginLoadResult pluginLoadResult = pluginLoader.load(PLUGINS_DIRECTORY, catalogBuilder);
+
+        MediaCatalog catalog = catalogBuilder.build();
         MediaLibrary library = new MediaLibrary();
         LibraryBsonSerializer serializer = new LibraryBsonSerializer(catalog);
         MediaLibraryFrame frame = new MediaLibraryFrame(catalog, library, serializer);
         frame.setVisible(true);
+        showPluginLoadSummary(frame, pluginLoadResult);
+    }
+
+    /**
+     * Displays a short startup report when plugins were loaded or rejected.
+     *
+     * @param frame main application frame
+     * @param pluginLoadResult plugin loading summary
+     */
+    private static void showPluginLoadSummary(MediaLibraryFrame frame, PluginLoadResult pluginLoadResult) {
+        if (pluginLoadResult.isEmpty()) {
+            return;
+        }
+
+        JOptionPane.showMessageDialog(
+                frame,
+                pluginLoadResult.summary(),
+                pluginLoadResult.hasErrors() ? "Plugins Loaded With Warnings" : "Plugins Loaded",
+                pluginLoadResult.hasErrors() ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE
+        );
     }
 }

@@ -24,16 +24,17 @@ public final class ItemDescriptor {
      * @param factory concrete object factory
      * @param properties editable and serializable properties
      */
-    ItemDescriptor(
+    public ItemDescriptor(
             String typeId,
             String label,
             Supplier<? extends MediaItem> factory,
             List<PropertyDefinition> properties
     ) {
-        this.typeId = Objects.requireNonNull(typeId);
-        this.label = Objects.requireNonNull(label);
+        this.typeId = requireText(typeId, "typeId");
+        this.label = requireText(label, "label");
         this.factory = Objects.requireNonNull(factory);
         this.properties = List.copyOf(properties);
+        validateFactory();
     }
 
     /**
@@ -99,5 +100,32 @@ public final class ItemDescriptor {
             property.readFrom(document, item);
         }
         return item;
+    }
+
+    /**
+     * Validates that the provided text value is not blank.
+     *
+     * @param value text to validate
+     * @param fieldName logical field name
+     * @return trimmed non-empty text
+     */
+    private static String requireText(String value, String fieldName) {
+        String normalized = Objects.requireNonNull(value, fieldName + " must not be null.").trim();
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank.");
+        }
+        return normalized;
+    }
+
+    /**
+     * Verifies that the descriptor factory produces an item of the same logical type.
+     */
+    private void validateFactory() {
+        MediaItem sample = Objects.requireNonNull(factory.get(), "Descriptor factory must return an item.");
+        if (!typeId.equals(sample.typeId())) {
+            throw new IllegalArgumentException(
+                    "Descriptor typeId '" + typeId + "' does not match factory item type '" + sample.typeId() + "'."
+            );
+        }
     }
 }
